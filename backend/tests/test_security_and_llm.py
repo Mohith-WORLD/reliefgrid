@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.config import Settings
+from app.security import SlidingWindowRateLimiter
 from app.services.llm import agenerate_agent_reasoning
 
 
@@ -15,6 +16,18 @@ def test_security_headers_present(client):
     assert res.headers.get("x-frame-options") == "DENY"
     assert res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
     assert "geolocation=()" in res.headers.get("permissions-policy", "")
+    csp = res.headers.get("content-security-policy", "")
+    assert "default-src 'self'" in csp
+    assert "frame-ancestors 'none'" in csp
+
+
+def test_sliding_window_rate_limiter_blocks_burst():
+    limiter = SlidingWindowRateLimiter(max_requests=2, window_seconds=60)
+    assert limiter.check("203.0.113.10") is None
+    assert limiter.check("203.0.113.10") is None
+    retry = limiter.check("203.0.113.10")
+    assert retry is not None and retry >= 1
+    assert limiter.check("203.0.113.11") is None
 
 
 def test_strict_cors_origins_never_wildcard(monkeypatch):

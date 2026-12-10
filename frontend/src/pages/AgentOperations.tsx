@@ -253,6 +253,7 @@ export const AgentOperations: React.FC<AgentOperationsProps> = ({
                       <div>
                         <button
                           onClick={() => setExpandedExecId(isExpanded ? null : ex.id)}
+                          aria-expanded={isExpanded}
                           className="text-[10px] font-mono text-sky-400 hover:text-sky-300 flex items-center gap-1"
                         >
                           {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}

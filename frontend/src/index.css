@@ -22,6 +22,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
 /* Elevated obsidian card surface */
 .cmd-surface {
   background: linear-gradient(180deg, rgba(16, 21, 32, 0.92) 0%, rgba(11, 14, 20, 0.96) 100%);

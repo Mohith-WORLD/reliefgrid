@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.security import require_commander_access
+from app.security import enforce_llm_rate_limit, require_commander_access
 from app.schemas import SimulationControlResponse
 from app.services.simulation import (
     reset_all_operational_data,
@@ -39,7 +39,7 @@ def get_simulation_status():
     )
 
 
-@router.post("/start", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
+@router.post("/start", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access), Depends(enforce_llm_rate_limit)])
 async def start_simulation(
     payload: StartSimulationRequest = StartSimulationRequest(),
     db: Session = Depends(get_db),
@@ -99,7 +99,7 @@ async def step_simulation(db: Session = Depends(get_db)):
     )
 
 
-@router.post("/disruption", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
+@router.post("/disruption", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access), Depends(enforce_llm_rate_limit)])
 async def simulate_road_disruption(
     payload: SimulateDisruptionRequest = SimulateDisruptionRequest(),
     db: Session = Depends(get_db),

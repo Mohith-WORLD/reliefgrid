@@ -21,7 +21,9 @@ import type {
 const API_BASE = "";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = import.meta.env.VITE_COMMANDER_TOKEN as string | undefined;
+  const sessionToken =
+    typeof window !== "undefined" ? window.sessionStorage.getItem("reliefgrid_commander_token") : null;
+  const token = sessionToken || (import.meta.env.VITE_COMMANDER_TOKEN as string | undefined);
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
       "Content-Type": "application/json",

@@ -83,6 +83,12 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="min-h-[100dvh] bg-[#06070a] text-slate-100 flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-md focus:bg-sky-500 focus:text-slate-950 focus:font-bold focus:text-xs"
+      >
+        Skip to main content
+      </a>
       {/* Single-Line Tactical Command Header */}
       <header className="border-b border-white/[0.08] bg-[#090c12]/95 backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3 shrink-0">
@@ -311,7 +317,9 @@ export const Layout: React.FC<LayoutProps> = ({
         </aside>
 
         {/* Main View */}
-        <main className="flex-1 min-w-0 p-4 overflow-y-auto">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 overflow-y-auto focus:outline-none">
+          {children}
+        </main>
       </div>
     </div>
   );

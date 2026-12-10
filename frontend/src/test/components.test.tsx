@@ -174,6 +174,10 @@ describe("RELIEFGRID UI Components", () => {
       "aria-current",
       "page"
     );
+    expect(screen.getByRole("link", { name: /Skip to main content/i })).toHaveAttribute(
+      "href",
+      "#main-content"
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("Test alert message");
   });
 });

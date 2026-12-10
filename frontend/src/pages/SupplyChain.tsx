@@ -173,14 +173,14 @@ export const SupplyChain: React.FC<SupplyChainProps> = ({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                <th className="py-2.5 pr-3">Warehouse</th>
-                <th className="py-2.5 pr-3">Category</th>
-                <th className="py-2.5 pr-3">Item</th>
-                <th className="py-2.5 pr-3 text-right">Total</th>
-                <th className="py-2.5 pr-3 text-right">Reserved</th>
-                <th className="py-2.5 pr-3 text-right">Available</th>
-                <th className="py-2.5 pr-3">Status</th>
-                <th className="py-2.5 text-right">Adjust Stock</th>
+                <th scope="col" className="py-2.5 pr-3">Warehouse</th>
+                <th scope="col" className="py-2.5 pr-3">Category</th>
+                <th scope="col" className="py-2.5 pr-3">Item</th>
+                <th scope="col" className="py-2.5 pr-3 text-right">Total</th>
+                <th scope="col" className="py-2.5 pr-3 text-right">Reserved</th>
+                <th scope="col" className="py-2.5 pr-3 text-right">Available</th>
+                <th scope="col" className="py-2.5 pr-3">Status</th>
+                <th scope="col" className="py-2.5 text-right">Adjust Stock</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06] tabular-nums">

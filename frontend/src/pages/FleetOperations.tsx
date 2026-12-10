@@ -75,14 +75,14 @@ export const FleetOperations: React.FC<FleetOperationsProps> = ({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              <th className="py-2.5 pr-3">Unit ID</th>
-              <th className="py-2.5 pr-3">Vehicle &amp; Category</th>
-              <th className="py-2.5 pr-3">Capacity</th>
-              <th className="py-2.5 pr-3">Current Position</th>
-              <th className="py-2.5 pr-3">Status</th>
-              <th className="py-2.5 pr-3">Assigned Destination</th>
-              <th className="py-2.5 pr-3">Mission Progress</th>
-              <th className="py-2.5 text-right">ETA</th>
+              <th scope="col" className="py-2.5 pr-3">Unit ID</th>
+              <th scope="col" className="py-2.5 pr-3">Vehicle &amp; Category</th>
+              <th scope="col" className="py-2.5 pr-3">Capacity</th>
+              <th scope="col" className="py-2.5 pr-3">Current Position</th>
+              <th scope="col" className="py-2.5 pr-3">Status</th>
+              <th scope="col" className="py-2.5 pr-3">Assigned Destination</th>
+              <th scope="col" className="py-2.5 pr-3">Mission Progress</th>
+              <th scope="col" className="py-2.5 text-right">ETA</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/[0.06] tabular-nums">

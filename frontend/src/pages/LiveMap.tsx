@@ -111,7 +111,7 @@ export const LiveMap: React.FC<LiveMapProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 relative">
+        <div className="flex-1 relative" role="region" aria-label="Interactive Hyderabad flood operations map">
           <MapContainer
             center={[17.395, 78.445]}
             zoom={11}

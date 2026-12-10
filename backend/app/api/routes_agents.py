@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.agents.orchestrator import relief_swarm_graph
 from app.agents.runner import run_swarm_workflow
 from app.database import get_db
-from app.security import require_commander_access
+from app.security import enforce_llm_rate_limit, require_commander_access
 from app.models import AgentExecution, AgentMessage
 from app.schemas import AgentExecutionRead, AgentMessageRead
 
@@ -117,7 +117,7 @@ def list_agent_messages(
     return db.query(AgentMessage).order_by(AgentMessage.id.desc()).limit(limit).all()
 
 
-@router.post("/run", dependencies=[Depends(require_commander_access)])
+@router.post("/run", dependencies=[Depends(require_commander_access), Depends(enforce_llm_rate_limit)])
 async def trigger_agent_workflow(payload: RunWorkflowRequest, db: Session = Depends(get_db)):
     return await run_swarm_workflow(
         db=db,
