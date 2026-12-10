@@ -5,6 +5,7 @@ __pycache__/
 *.db-wal
 *.sqlite3
 .env
+.vercel/
 .pytest_cache/
 node_modules/
 dist/
