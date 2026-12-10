@@ -1,3 +1,4 @@
+from typing import Optional
 import asyncio
 import logging
 from typing import Tuple
@@ -53,7 +54,7 @@ async def agenerate_agent_reasoning(
     agent_name: str,
     context_prompt: str,
     deterministic_summary: str,
-    timeout_seconds: float = 10.0,
+    timeout_seconds: Optional[float] = None,
 ) -> Tuple[str, str]:
     """
     Non-blocking async Gemini reasoning call so the FastAPI event loop and WebSocket
@@ -63,6 +64,7 @@ async def agenerate_agent_reasoning(
     if not settings.has_gemini_key:
         return deterministic_summary, "DETERMINISTIC_FALLBACK"
 
+    effective_timeout = timeout_seconds if timeout_seconds is not None else settings.llm_timeout_seconds
     try:
         return await asyncio.wait_for(
             asyncio.to_thread(
@@ -71,7 +73,7 @@ async def agenerate_agent_reasoning(
                 context_prompt,
                 deterministic_summary,
             ),
-            timeout=timeout_seconds,
+            timeout=effective_timeout,
         )
     except Exception as exc:
         logger.warning("Async Gemini timeout/fallback for %s (%s)", agent_name, type(exc).__name__)

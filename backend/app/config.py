@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     simulation_tick_seconds: float = 1.5
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     external_api_timeout_seconds: float = 4.0
+    llm_timeout_seconds: float = 6.0
+    commander_access_token: str = ""
 
     model_config = SettingsConfigDict(
         env_file=(str(PROJECT_ROOT / ".env"), str(BACKEND_DIR / ".env")),
@@ -37,13 +39,22 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        if os.environ.get("VERCEL"):
-            return ["*"]
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip()
+            if host:
+                url = host if host.startswith("http") else f"https://{host}"
+                if url not in origins:
+                    origins.append(url)
+        return origins
 
     @property
     def has_gemini_key(self) -> bool:
         return bool(self.gemini_api_key and self.gemini_api_key.strip())
+
+    @property
+    def has_commander_token(self) -> bool:
+        return bool(self.commander_access_token and self.commander_access_token.strip())
 
 
 @lru_cache

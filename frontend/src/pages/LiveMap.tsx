@@ -64,6 +64,7 @@ export const LiveMap: React.FC<LiveMapProps> = ({
   const [showRoadNetwork, setShowRoadNetwork] = useState(true);
   const [showSuppliers, setShowSuppliers] = useState(true);
   const [selectedDeliveryId, setSelectedDeliveryId] = useState<number | null>(null);
+  const [manualSegmentId, setManualSegmentId] = useState<string>("");
 
   const selectedDelivery =
     deliveries.find((d) => d.id === selectedDeliveryId) || deliveries[0] || null;
@@ -523,6 +524,40 @@ export const LiveMap: React.FC<LiveMapProps> = ({
               <div className="font-mono text-[10px] text-red-400 mt-0.5">{dis.road_segment_id}</div>
             </div>
           ))}
+        </div>
+
+        {/* Keyboard-accessible Corridor Disruption Selector */}
+        <div className="cmd-inset rounded-md p-2.5 space-y-2 border-t border-white/[0.08]">
+          <label
+            htmlFor="corridor-disrupt-select"
+            className="block text-[10px] font-mono uppercase tracking-wider text-slate-400"
+          >
+            Target Specific Hyderabad Corridor
+          </label>
+          <select
+            id="corridor-disrupt-select"
+            value={manualSegmentId || roadSegments[0]?.segment_id || ""}
+            onChange={(e) => setManualSegmentId(e.target.value)}
+            className="w-full bg-[#07090e] border border-white/15 rounded-md px-2 py-1.5 text-[11px] text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
+            {roadSegments
+              .filter((seg) => !blockedSegIds.has(seg.segment_id))
+              .map((seg) => (
+                <option key={seg.segment_id} value={seg.segment_id}>
+                  {seg.road_name} ({seg.segment_id})
+                </option>
+              ))}
+          </select>
+          <button
+            onClick={() => {
+              const target = manualSegmentId || roadSegments.find((s) => !blockedSegIds.has(s.segment_id))?.segment_id;
+              if (target) onTriggerDisruptionOnSegment(target);
+            }}
+            disabled={!roadSegments.some((s) => !blockedSegIds.has(s.segment_id))}
+            className="w-full py-1.5 px-2.5 rounded-md bg-red-500/20 hover:bg-red-500/35 disabled:opacity-40 border border-red-500/40 text-red-200 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
+          >
+            Disrupt Selected Corridor
+          </button>
         </div>
       </div>
     </div>

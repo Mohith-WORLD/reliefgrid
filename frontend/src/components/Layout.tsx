@@ -228,26 +228,29 @@ export const Layout: React.FC<LayoutProps> = ({
       </AnimatePresence>
 
       {/* Transient Feedback Strip */}
-      <AnimatePresence>
-        {bannerMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className={`px-4 py-1.5 text-xs border-b flex items-center justify-between ${
-              bannerMessage.tone === "error"
-                ? "bg-red-500/12 border-red-500/30 text-red-200"
-                : bannerMessage.tone === "warning"
-                ? "bg-amber-500/12 border-amber-500/30 text-amber-200"
-                : bannerMessage.tone === "success"
-                ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-200"
-                : "bg-sky-500/12 border-sky-500/30 text-sky-200"
-            }`}
-          >
-            <span>{bannerMessage.text}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div aria-live="polite" aria-atomic="true">
+        <AnimatePresence>
+          {bannerMessage && (
+            <motion.div
+              role={bannerMessage.tone === "error" ? "alert" : "status"}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className={`px-4 py-1.5 text-xs border-b flex items-center justify-between ${
+                bannerMessage.tone === "error"
+                  ? "bg-red-500/12 border-red-500/30 text-red-200"
+                  : bannerMessage.tone === "warning"
+                  ? "bg-amber-500/12 border-amber-500/30 text-amber-200"
+                  : bannerMessage.tone === "success"
+                  ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-200"
+                  : "bg-sky-500/12 border-sky-500/30 text-sky-200"
+              }`}
+            >
+              <span>{bannerMessage.text}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Operational Workspace */}
       <div className="flex flex-1 min-h-0">
@@ -265,7 +268,8 @@ export const Layout: React.FC<LayoutProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onSelectScreen(item.id)}
-                  className={`relative w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={`relative w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                     active ? "text-sky-300" : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]"
                   }`}
                 >

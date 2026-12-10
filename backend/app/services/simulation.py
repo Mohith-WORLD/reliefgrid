@@ -293,17 +293,17 @@ def seed_baseline_infrastructure(db: Session) -> None:
     db.flush()
 
     inventory_seed = [
-        # W-01 Ambattur
+        # W-01 Balanagar
         (warehouses[0].id, "drinking_water", "Potable Water Jerrycans (20L)", "cases", 2400, 300),
         (warehouses[0].id, "food_packets", "Ready-to-Eat Ration Packs", "packs", 3200, 400),
         (warehouses[0].id, "blankets", "Thermal Relief Blankets", "units", 1500, 200),
         (warehouses[0].id, "emergency_equipment", "Solar Lanterns & Rope Kits", "kits", 450, 80),
-        # W-02 Sriperumbudur
+        # W-02 Patancheru
         (warehouses[1].id, "medicines", "Essential Flood Med Packs", "kits", 1400, 200),
         (warehouses[1].id, "first_aid_kits", "Trauma & First-Aid Kits", "kits", 1200, 180),
         (warehouses[1].id, "drinking_water", "Potable Water Cases (12x1L)", "cases", 2600, 350),
         (warehouses[1].id, "food_packets", "High-Energy Meal Kits", "packs", 2000, 300),
-        # W-03 Guindy
+        # W-03 Uppal
         (warehouses[2].id, "drinking_water", "Purified Water Packs", "cases", 1800, 250),
         (warehouses[2].id, "first_aid_kits", "Field Medical Kits", "kits", 900, 150),
         (warehouses[2].id, "emergency_equipment", "Inflatable Boats & Pumps", "sets", 320, 60),

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import require_commander_access
 from app.models import Delivery, RoadDisruption, Route, Vehicle, Warehouse
 from app.schemas import (
     DeliveryItemRead,
@@ -62,7 +63,7 @@ def list_deliveries(db: Session = Depends(get_db)):
     return [_to_delivery_read(d, db) for d in deliveries]
 
 
-@router.post("/deliveries/{delivery_id}/approve", response_model=DeliveryRead)
+@router.post("/deliveries/{delivery_id}/approve", response_model=DeliveryRead, dependencies=[Depends(require_commander_access)])
 async def approve_delivery(
     delivery_id: int,
     payload: DispatchApprovalRequest,
@@ -94,7 +95,7 @@ async def approve_delivery(
     return _to_delivery_read(delivery, db)
 
 
-@router.post("/deliveries/approve-all", response_model=List[DeliveryRead])
+@router.post("/deliveries/approve-all", response_model=List[DeliveryRead], dependencies=[Depends(require_commander_access)])
 async def approve_all_pending_deliveries(
     payload: DispatchApprovalRequest,
     db: Session = Depends(get_db),
@@ -140,7 +141,7 @@ def list_disruptions(db: Session = Depends(get_db)):
     return db.query(RoadDisruption).order_by(RoadDisruption.id.desc()).all()
 
 
-@router.post("/disruptions")
+@router.post("/disruptions", dependencies=[Depends(require_commander_access)])
 async def create_disruption(payload: RoadDisruptionCreate, db: Session = Depends(get_db)):
     return await trigger_road_disruption_and_replan(
         db=db,
@@ -153,7 +154,7 @@ async def create_disruption(payload: RoadDisruptionCreate, db: Session = Depends
     )
 
 
-@router.post("/disruptions/{disruption_id}/resolve", response_model=RoadDisruptionRead)
+@router.post("/disruptions/{disruption_id}/resolve", response_model=RoadDisruptionRead, dependencies=[Depends(require_commander_access)])
 async def resolve_disruption(disruption_id: int, db: Session = Depends(get_db)):
     dis = db.query(RoadDisruption).filter(RoadDisruption.id == disruption_id).first()
     if not dis:

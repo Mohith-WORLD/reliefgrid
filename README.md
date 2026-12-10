@@ -103,8 +103,10 @@ Open `http://localhost:5173` in your browser.
 
 ## 7. Automated Tests
 
+### Backend (`pytest`)
 ```powershell
 cd backend
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 Tests cover:
@@ -112,7 +114,14 @@ Tests cover:
 - 6-agent LangGraph collaboration & structured message persistence (`test_agents.py`)
 - Inventory over-allocation prevention, vehicle constraints, & rejection rollback (`test_inventory_fleet.py`)
 - NetworkX hazard-avoidance routing & dynamic road-disruption rerouting (`test_routing_disruption.py`)
+- Security headers, strict CORS, optional `X-Commander-Token` guard, & async Gemini timeout fallback (`test_security_and_llm.py`)
 - Full end-to-end REST workflow (`test_workflow_api.py`)
+
+### Frontend (`vitest`)
+```powershell
+cd frontend
+npm test
+```
 
 ---
 

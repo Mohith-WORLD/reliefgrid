@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.runner import run_swarm_workflow
 from app.database import get_db
+from app.security import require_commander_access
 from app.models import AffectedZone, Incident, OperationalEvent
 from app.schemas import AffectedZoneRead, IncidentCreate, IncidentRead
 from app.services.weather import fetch_weather_for_location
@@ -17,7 +18,7 @@ def list_incidents(db: Session = Depends(get_db)):
     return db.query(Incident).order_by(Incident.id.desc()).all()
 
 
-@router.post("/incidents", response_model=IncidentRead, status_code=201)
+@router.post("/incidents", response_model=IncidentRead, status_code=201, dependencies=[Depends(require_commander_access)])
 async def create_incident(payload: IncidentCreate, db: Session = Depends(get_db)):
     count = db.query(Incident).count()
     code = f"INC-2026-{count + 1:03d}"
@@ -82,7 +83,7 @@ def list_affected_zones(db: Session = Depends(get_db)):
     return db.query(AffectedZone).order_by(AffectedZone.id.desc()).all()
 
 
-@router.post("/incidents/{incident_id}/assess")
+@router.post("/incidents/{incident_id}/assess", dependencies=[Depends(require_commander_access)])
 async def assess_incident_with_swarm(incident_id: int, db: Session = Depends(get_db)):
     inc = db.query(Incident).filter(Incident.id == incident_id).first()
     if not inc:

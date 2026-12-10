@@ -1,13 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { api, createWebSocketConnection } from "./api/client";
 import { Layout, type ScreenId } from "./components/Layout";
-import { AgentOperations } from "./pages/AgentOperations";
-import { CommandCentre } from "./pages/CommandCentre";
-import { EmergencyRequests } from "./pages/EmergencyRequests";
-import { FleetOperations } from "./pages/FleetOperations";
-import { LiveMap } from "./pages/LiveMap";
-import { SupplyChain } from "./pages/SupplyChain";
 import type {
   AffectedZone,
   AgentExecution,
@@ -27,6 +21,52 @@ import type {
   Vehicle,
   Warehouse,
 } from "./types";
+
+const CommandCentre = lazy(() =>
+  import("./pages/CommandCentre").then((m) => ({ default: m.CommandCentre }))
+);
+const LiveMap = lazy(() =>
+  import("./pages/LiveMap").then((m) => ({ default: m.LiveMap }))
+);
+const AgentOperations = lazy(() =>
+  import("./pages/AgentOperations").then((m) => ({ default: m.AgentOperations }))
+);
+const SupplyChain = lazy(() =>
+  import("./pages/SupplyChain").then((m) => ({ default: m.SupplyChain }))
+);
+const FleetOperations = lazy(() =>
+  import("./pages/FleetOperations").then((m) => ({ default: m.FleetOperations }))
+);
+const EmergencyRequests = lazy(() =>
+  import("./pages/EmergencyRequests").then((m) => ({ default: m.EmergencyRequests }))
+);
+
+const ScreenSkeleton: React.FC = () => (
+  <div className="space-y-4 animate-pulse" aria-label="Loading operational panel">
+    <div className="h-12 rounded-lg bg-white/[0.04] border border-white/[0.06]" />
+    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <div key={idx} className="h-24 rounded-lg bg-white/[0.04] border border-white/[0.06]" />
+      ))}
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="h-56 rounded-lg bg-white/[0.04] border border-white/[0.06]" />
+      <div className="h-56 rounded-lg bg-white/[0.04] border border-white/[0.06] lg:col-span-2" />
+    </div>
+  </div>
+);
+
+interface VehiclePositionDelta {
+  tick: number;
+  vehicles: {
+    vehicle_id: number;
+    delivery_id: number;
+    lat: number;
+    lng: number;
+    progress_pct: number;
+    eta_minutes: number;
+  }[];
+}
 
 export function App() {
   const [activeScreen, setActiveScreen] = useState<ScreenId>("command");
@@ -111,12 +151,27 @@ export function App() {
     }
   }, []);
 
+  const refreshInventorySlice = useCallback(async () => {
+    try {
+      const [st, wh, inv] = await Promise.all([
+        api.getStats(),
+        api.getWarehouses(),
+        api.getInventory(),
+      ]);
+      setStats(st);
+      setWarehouses(wh);
+      setInventory(inv);
+    } catch {
+      // ignore transient delta error
+    }
+  }, []);
+
   useEffect(() => {
     refreshAll();
   }, [refreshAll]);
 
   useEffect(() => {
-    const cleanup = createWebSocketConnection((event, _data) => {
+    const cleanup = createWebSocketConnection((event, data) => {
       if (event === "ws_connected") {
         setWsConnected(true);
         return;
@@ -125,10 +180,52 @@ export function App() {
         setWsConnected(false);
         return;
       }
+      if (event === "vehicle_positions" && data && typeof data === "object") {
+        const delta = data as VehiclePositionDelta;
+        const byVehicle = new Map(delta.vehicles.map((v) => [v.vehicle_id, v]));
+        const byDelivery = new Map(delta.vehicles.map((v) => [v.delivery_id, v]));
+        setVehicles((prev) =>
+          prev.map((v) => {
+            const u = byVehicle.get(v.id);
+            return u
+              ? {
+                  ...v,
+                  current_lat: u.lat,
+                  current_lng: u.lng,
+                  eta_minutes: u.eta_minutes,
+                  status: "EN_ROUTE",
+                }
+              : v;
+          })
+        );
+        setDeliveries((prev) =>
+          prev.map((d) => {
+            const u = byDelivery.get(d.id);
+            return u
+              ? { ...d, progress_pct: u.progress_pct, eta_minutes: u.eta_minutes }
+              : d;
+          })
+        );
+        setStats((prev) => (prev ? { ...prev, simulation_tick: delta.tick } : prev));
+        return;
+      }
+      if (event === "simulation_control" && data && typeof data === "object") {
+        const ctrl = data as {
+          simulation_running: boolean;
+          simulation_paused: boolean;
+          simulation_tick: number;
+        };
+        setStats((prev) => (prev ? { ...prev, ...ctrl } : prev));
+        return;
+      }
+      if (event === "inventory_updated") {
+        refreshInventorySlice();
+        return;
+      }
       refreshAll();
     });
     return cleanup;
-  }, [refreshAll]);
+  }, [refreshAll, refreshInventorySlice]);
 
   // Serverless polling fallback when WebSocket is unavailable (e.g. Vercel deployment)
   useEffect(() => {
@@ -189,14 +286,24 @@ export function App() {
           )
         }
         onPauseSim={() =>
-          runAction("pause", async () => {
-            await api.pauseSimulation();
-          }, "Simulation paused.", "info")
+          runAction(
+            "pause",
+            async () => {
+              await api.pauseSimulation();
+            },
+            "Simulation paused.",
+            "info"
+          )
         }
         onResumeSim={() =>
-          runAction("resume", async () => {
-            await api.resumeSimulation();
-          }, "Simulation resumed.", "success")
+          runAction(
+            "resume",
+            async () => {
+              await api.resumeSimulation();
+            },
+            "Simulation resumed.",
+            "success"
+          )
         }
         onStepSim={() =>
           runAction("step", async () => {
@@ -234,178 +341,180 @@ export function App() {
           )
         }
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeScreen}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-          >
-            {activeScreen === "command" && (
-              <CommandCentre
-                stats={stats}
-                incidents={incidents}
-                deliveries={deliveries}
-                inventory={inventory}
-                disruptions={disruptions}
-                events={events}
-                onApproveDelivery={(id, decision) =>
-                  runAction(
-                    "approve",
-                    async () => {
-                      await api.approveDelivery(id, decision);
-                    },
-                    `Delivery order ${decision === "APPROVE" ? "approved & dispatched" : "rejected"}.`,
-                    decision === "APPROVE" ? "success" : "warning"
-                  )
-                }
-                onNavigateMap={() => setActiveScreen("map")}
-                onNavigateAgents={() => setActiveScreen("agents")}
-              />
-            )}
+        <Suspense fallback={<ScreenSkeleton />}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeScreen}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+            >
+              {activeScreen === "command" && (
+                <CommandCentre
+                  stats={stats}
+                  incidents={incidents}
+                  deliveries={deliveries}
+                  inventory={inventory}
+                  disruptions={disruptions}
+                  events={events}
+                  onApproveDelivery={(id, decision) =>
+                    runAction(
+                      "approve",
+                      async () => {
+                        await api.approveDelivery(id, decision);
+                      },
+                      `Delivery order ${decision === "APPROVE" ? "approved & dispatched" : "rejected"}.`,
+                      decision === "APPROVE" ? "success" : "warning"
+                    )
+                  }
+                  onNavigateMap={() => setActiveScreen("map")}
+                  onNavigateAgents={() => setActiveScreen("agents")}
+                />
+              )}
 
-            {activeScreen === "map" && (
-              <LiveMap
-                zones={zones}
-                requests={requests}
-                warehouses={warehouses}
-                suppliers={suppliers}
-                vehicles={vehicles}
-                deliveries={deliveries}
-                disruptions={disruptions}
-                roadSegments={roadSegments}
-                onTriggerDisruptionOnSegment={(segId) =>
-                  runAction(
-                    "disruption",
-                    async () => {
-                      await api.simulateDisruption(segId);
-                    },
-                    `Road segment ${segId} disrupted. Dynamic replanning executed.`,
-                    "warning"
-                  )
-                }
-              />
-            )}
+              {activeScreen === "map" && (
+                <LiveMap
+                  zones={zones}
+                  requests={requests}
+                  warehouses={warehouses}
+                  suppliers={suppliers}
+                  vehicles={vehicles}
+                  deliveries={deliveries}
+                  disruptions={disruptions}
+                  roadSegments={roadSegments}
+                  onTriggerDisruptionOnSegment={(segId) =>
+                    runAction(
+                      "disruption",
+                      async () => {
+                        await api.simulateDisruption(segId);
+                      },
+                      `Road segment ${segId} disrupted. Dynamic replanning executed.`,
+                      "warning"
+                    )
+                  }
+                />
+              )}
 
-            {activeScreen === "agents" && (
-              <AgentOperations
-                agentsStatus={agentsStatus}
-                executions={executions}
-                messages={messages}
-                busyAction={busyAction}
-                onRunSwarm={(wf) =>
-                  runAction(
-                    "swarm",
-                    async () => {
-                      await api.runAgentWorkflow(wf);
-                    },
-                    `Executed ${wf} across 6-agent LangGraph swarm.`,
-                    "success"
-                  )
-                }
-              />
-            )}
+              {activeScreen === "agents" && (
+                <AgentOperations
+                  agentsStatus={agentsStatus}
+                  executions={executions}
+                  messages={messages}
+                  busyAction={busyAction}
+                  onRunSwarm={(wf) =>
+                    runAction(
+                      "swarm",
+                      async () => {
+                        await api.runAgentWorkflow(wf);
+                      },
+                      `Executed ${wf} across 6-agent LangGraph swarm.`,
+                      "success"
+                    )
+                  }
+                />
+              )}
 
-            {activeScreen === "supply" && (
-              <SupplyChain
-                suppliers={suppliers}
-                warehouses={warehouses}
-                inventory={inventory}
-                onAdjustInventory={(id, delta) =>
-                  runAction(
-                    "inventory",
-                    async () => {
-                      await api.adjustInventory(id, delta);
-                    },
-                    "Warehouse inventory updated.",
-                    "success"
-                  )
-                }
-                onSetInventoryTotal={(id, totalQty) =>
-                  runAction(
-                    "inventory",
-                    async () => {
-                      await api.setInventoryTotal(id, totalQty);
-                    },
-                    `Warehouse stock set to ${totalQty} units.`,
-                    "success"
-                  )
-                }
-              />
-            )}
+              {activeScreen === "supply" && (
+                <SupplyChain
+                  suppliers={suppliers}
+                  warehouses={warehouses}
+                  inventory={inventory}
+                  onAdjustInventory={(id, delta) =>
+                    runAction(
+                      "inventory",
+                      async () => {
+                        await api.adjustInventory(id, delta);
+                      },
+                      "Warehouse inventory updated.",
+                      "success"
+                    )
+                  }
+                  onSetInventoryTotal={(id, totalQty) =>
+                    runAction(
+                      "inventory",
+                      async () => {
+                        await api.setInventoryTotal(id, totalQty);
+                      },
+                      `Warehouse stock set to ${totalQty} units.`,
+                      "success"
+                    )
+                  }
+                />
+              )}
 
-            {activeScreen === "fleet" && (
-              <FleetOperations
-                vehicles={vehicles}
-                deliveries={deliveries}
-                stats={stats}
-                onPauseSim={() =>
-                  runAction("pause", async () => {
-                    await api.pauseSimulation();
-                  })
-                }
-                onResumeSim={() =>
-                  runAction("resume", async () => {
-                    await api.resumeSimulation();
-                  })
-                }
-                onStepSim={() =>
-                  runAction("step", async () => {
-                    await api.stepSimulation();
-                  })
-                }
-                onOpenMap={() => setActiveScreen("map")}
-              />
-            )}
+              {activeScreen === "fleet" && (
+                <FleetOperations
+                  vehicles={vehicles}
+                  deliveries={deliveries}
+                  stats={stats}
+                  onPauseSim={() =>
+                    runAction("pause", async () => {
+                      await api.pauseSimulation();
+                    })
+                  }
+                  onResumeSim={() =>
+                    runAction("resume", async () => {
+                      await api.resumeSimulation();
+                    })
+                  }
+                  onStepSim={() =>
+                    runAction("step", async () => {
+                      await api.stepSimulation();
+                    })
+                  }
+                  onOpenMap={() => setActiveScreen("map")}
+                />
+              )}
 
-            {activeScreen === "requests" && (
-              <EmergencyRequests
-                requests={requests}
-                busyAction={busyAction}
-                onCreateRequest={async (payload: {
-                  location_name: string;
-                  latitude: number;
-                  longitude: number;
-                  supply_category: SupplyCategory;
-                  quantity_requested: number;
-                  population_affected: number;
-                  urgency: SeverityLevel;
-                  auto_coordinate: boolean;
-                }) => {
-                  await runAction(
-                    "create_req",
-                    async () => {
-                      await api.createRequest(payload);
-                    },
-                    `Emergency request created for ${payload.location_name}.`,
-                    "success"
-                  );
-                }}
-                onUpdateRequest={async (id, payload) => {
-                  await runAction(
-                    "update_req",
-                    async () => {
-                      await api.updateRequest(id, payload);
-                    },
-                    "Emergency request updated.",
-                    "success"
-                  );
-                }}
-                onReprioritise={() =>
-                  runAction(
-                    "reprioritise",
-                    async () => {
-                      await api.reprioritiseRequests();
-                    },
-                    "Demand priorities recalculated.",
-                    "info"
-                  )
-                }
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
+              {activeScreen === "requests" && (
+                <EmergencyRequests
+                  requests={requests}
+                  busyAction={busyAction}
+                  onCreateRequest={async (payload: {
+                    location_name: string;
+                    latitude: number;
+                    longitude: number;
+                    supply_category: SupplyCategory;
+                    quantity_requested: number;
+                    population_affected: number;
+                    urgency: SeverityLevel;
+                    auto_coordinate: boolean;
+                  }) => {
+                    await runAction(
+                      "create_req",
+                      async () => {
+                        await api.createRequest(payload);
+                      },
+                      `Emergency request created for ${payload.location_name}.`,
+                      "success"
+                    );
+                  }}
+                  onUpdateRequest={async (id, payload) => {
+                    await runAction(
+                      "update_req",
+                      async () => {
+                        await api.updateRequest(id, payload);
+                      },
+                      "Emergency request updated.",
+                      "success"
+                    );
+                  }}
+                  onReprioritise={() =>
+                    runAction(
+                      "reprioritise",
+                      async () => {
+                        await api.reprioritiseRequests();
+                      },
+                      "Demand priorities recalculated.",
+                      "info"
+                    )
+                  }
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </Suspense>
       </Layout>
     </MotionConfig>
   );

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.agents.runner import run_swarm_workflow
 from app.agents.tools import tool_prioritize_emergency_requests
 from app.database import get_db
+from app.security import require_commander_access
 from app.models import AffectedZone, Delivery, EmergencyRequest, Incident, OperationalEvent, Vehicle, Warehouse
 from app.schemas import EmergencyRequestCreate, EmergencyRequestRead, EmergencyRequestUpdate
 from app.websocket_manager import ws_manager
@@ -40,7 +41,7 @@ def list_requests(db: Session = Depends(get_db)):
     return [_enrich_request(r, db) for r in reqs]
 
 
-@router.post("", response_model=EmergencyRequestRead, status_code=201)
+@router.post("", response_model=EmergencyRequestRead, status_code=201, dependencies=[Depends(require_commander_access)])
 async def create_request(payload: EmergencyRequestCreate, db: Session = Depends(get_db)):
     incident_id = payload.incident_id
     if incident_id is None:
@@ -109,7 +110,7 @@ async def create_request(payload: EmergencyRequestCreate, db: Session = Depends(
     return _enrich_request(req, db)
 
 
-@router.patch("/{request_id}", response_model=EmergencyRequestRead)
+@router.patch("/{request_id}", response_model=EmergencyRequestRead, dependencies=[Depends(require_commander_access)])
 def update_request(request_id: int, payload: EmergencyRequestUpdate, db: Session = Depends(get_db)):
     req = db.query(EmergencyRequest).filter(EmergencyRequest.id == request_id).first()
     if not req:
@@ -134,7 +135,7 @@ def update_request(request_id: int, payload: EmergencyRequestUpdate, db: Session
     return _enrich_request(req, db)
 
 
-@router.post("/reprioritise", response_model=List[EmergencyRequestRead])
+@router.post("/reprioritise", response_model=List[EmergencyRequestRead], dependencies=[Depends(require_commander_access)])
 def reprioritise_requests(db: Session = Depends(get_db)):
     zones = [
         {

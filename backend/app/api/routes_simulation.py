@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import require_commander_access
 from app.schemas import SimulationControlResponse
 from app.services.simulation import (
     reset_all_operational_data,
@@ -38,7 +39,7 @@ def get_simulation_status():
     )
 
 
-@router.post("/start", response_model=SimulationControlResponse)
+@router.post("/start", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def start_simulation(
     payload: StartSimulationRequest = StartSimulationRequest(),
     db: Session = Depends(get_db),
@@ -56,7 +57,7 @@ async def start_simulation(
     )
 
 
-@router.post("/pause", response_model=SimulationControlResponse)
+@router.post("/pause", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def pause_simulation():
     sim_controller.pause()
     st = sim_controller.status_dict()
@@ -70,7 +71,7 @@ async def pause_simulation():
     )
 
 
-@router.post("/resume", response_model=SimulationControlResponse)
+@router.post("/resume", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def resume_simulation():
     sim_controller.resume()
     st = sim_controller.status_dict()
@@ -84,7 +85,7 @@ async def resume_simulation():
     )
 
 
-@router.post("/step", response_model=SimulationControlResponse)
+@router.post("/step", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def step_simulation(db: Session = Depends(get_db)):
     step_res = await sim_controller.step_once(db)
     st = sim_controller.status_dict()
@@ -98,7 +99,7 @@ async def step_simulation(db: Session = Depends(get_db)):
     )
 
 
-@router.post("/disruption", response_model=SimulationControlResponse)
+@router.post("/disruption", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def simulate_road_disruption(
     payload: SimulateDisruptionRequest = SimulateDisruptionRequest(),
     db: Session = Depends(get_db),
@@ -122,7 +123,7 @@ async def simulate_road_disruption(
     )
 
 
-@router.post("/reset", response_model=SimulationControlResponse)
+@router.post("/reset", response_model=SimulationControlResponse, dependencies=[Depends(require_commander_access)])
 async def reset_simulation(db: Session = Depends(get_db)):
     sim_controller.stop()
     async with sim_controller._lock:

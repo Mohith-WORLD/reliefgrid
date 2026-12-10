@@ -300,10 +300,11 @@ export const EmergencyRequests: React.FC<EmergencyRequestsProps> = ({
                         {isEditing ? (
                           <input
                             type="number"
+                            aria-label={`Edit quantity for ${r.request_code}`}
                             min={Math.max(1, r.quantity_allocated)}
                             value={editQty}
                             onChange={(e) => setEditQty(Math.max(1, parseInt(e.target.value || "1", 10)))}
-                            className="mt-1 w-20 bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white"
+                            className="mt-1 w-20 bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                           />
                         ) : (
                           <div className="text-[11px] text-slate-400">
@@ -314,9 +315,10 @@ export const EmergencyRequests: React.FC<EmergencyRequestsProps> = ({
                       <td className="py-2.5 pr-3">
                         {isEditing ? (
                           <select
+                            aria-label={`Edit urgency for ${r.request_code}`}
                             value={editUrgency}
                             onChange={(e) => setEditUrgency(e.target.value as SeverityLevel)}
-                            className="bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white"
+                            className="bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                           >
                             <option value="CRITICAL">CRITICAL</option>
                             <option value="HIGH">HIGH</option>
@@ -331,10 +333,11 @@ export const EmergencyRequests: React.FC<EmergencyRequestsProps> = ({
                         {isEditing ? (
                           <input
                             type="number"
+                            aria-label={`Edit affected population for ${r.request_code}`}
                             min={1}
                             value={editPop}
                             onChange={(e) => setEditPop(Math.max(1, parseInt(e.target.value || "1", 10)))}
-                            className="w-20 bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white"
+                            className="w-20 bg-[#07090e] border border-sky-400 rounded px-1.5 py-0.5 text-xs text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                           />
                         ) : (
                           r.population_affected.toLocaleString()
@@ -362,14 +365,16 @@ export const EmergencyRequests: React.FC<EmergencyRequestsProps> = ({
                                 });
                                 setEditingId(null);
                               }}
-                              className="p-1 rounded bg-emerald-500 text-slate-950"
+                              aria-label={`Save changes for ${r.request_code}`}
+                              className="p-1 rounded bg-emerald-500 text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                               title="Save changes"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => setEditingId(null)}
-                              className="p-1 rounded bg-[#07090e] border border-white/15 text-slate-300"
+                              aria-label={`Cancel editing ${r.request_code}`}
+                              className="p-1 rounded bg-[#07090e] border border-white/15 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                               title="Cancel"
                             >
                               <X className="w-3.5 h-3.5" />

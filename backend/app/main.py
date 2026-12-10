@@ -60,9 +60,14 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def _ensure_db_middleware(request: Request, call_next):
+async def _security_and_db_middleware(request: Request, call_next):
     ensure_db_ready()
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    return response
 
 
 app.include_router(routes_dashboard.router)
@@ -83,6 +88,7 @@ def health_check():
         "version": settings.app_version,
         "database_dialect": "sqlite" if settings.database_url.startswith("sqlite") else "postgresql",
         "gemini_configured": settings.has_gemini_key,
+        "commander_auth_enabled": settings.has_commander_token,
     }
 
 

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.security import require_commander_access
 from app.models import Inventory, OperationalEvent, Supplier, Warehouse
 from app.schemas import InventoryAdjust, InventoryRead, SupplierRead, WarehouseRead
 from app.websocket_manager import ws_manager
@@ -61,7 +62,7 @@ def list_inventory(db: Session = Depends(get_db)):
     return [_to_inventory_read(inv, wh) for inv, wh in rows]
 
 
-@router.patch("/inventory/{inventory_id}", response_model=InventoryRead)
+@router.patch("/inventory/{inventory_id}", response_model=InventoryRead, dependencies=[Depends(require_commander_access)])
 async def adjust_inventory(inventory_id: int, payload: InventoryAdjust, db: Session = Depends(get_db)):
     inv = db.query(Inventory).filter(Inventory.id == inventory_id).first()
     if not inv:

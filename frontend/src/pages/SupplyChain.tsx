@@ -223,14 +223,16 @@ export const SupplyChain: React.FC<SupplyChainProps> = ({
                             onSetInventoryTotal(item.id, draftTotal);
                             setEditingId(null);
                           }}
-                          className="p-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950"
+                          aria-label={`Save stock quantity for ${item.item_name}`}
+                          className="p-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                           title="Save exact stock"
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setEditingId(null)}
-                          className="p-1 rounded-md bg-[#07090e] border border-white/15 text-slate-300"
+                          aria-label={`Cancel editing ${item.item_name}`}
+                          className="p-1 rounded-md bg-[#07090e] border border-white/15 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                           title="Cancel"
                         >
                           <X className="w-3.5 h-3.5" />
